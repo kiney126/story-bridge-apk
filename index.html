@@ -952,10 +952,26 @@
       return list;
     }
 
-    // ==================== SPEECH SYNTHESIS (TTS) ====================
+    // ==================== SPEECH SYNTHESIS (NATIVE CAPACITOR + WEB TTS) ====================
+    let speechSessionId = 0;
+
+    function getNativeTts() {
+      try {
+        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) {
+          return window.Capacitor.Plugins.TextToSpeech;
+        }
+      } catch (e) {}
+      return null;
+    }
+
     function stopSpeech() {
+      speechSessionId++;
       state.isSpeakingAll = false;
       state.speakingSentIdx = -1;
+      const nativeTts = getNativeTts();
+      if (nativeTts) {
+        try { nativeTts.stop().catch(() => {}); } catch (e) {}
+      }
       try {
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       } catch (e) {}
@@ -977,6 +993,33 @@
     }
 
     function speakText(text, onEnd) {
+      const currentSession = ++speechSessionId;
+      const nativeTts = getNativeTts();
+
+      if (nativeTts) {
+        nativeTts.stop().catch(() => {}).finally(() => {
+          if (currentSession !== speechSessionId) return;
+          nativeTts.speak({
+            text: text,
+            lang: 'en-US',
+            rate: state.ttsRate,
+            pitch: 1.0,
+            volume: 1.0,
+            category: 'ambient'
+          }).then(() => {
+            if (currentSession === speechSessionId && onEnd) onEnd();
+          }).catch(() => {
+            if (currentSession !== speechSessionId) return;
+            state.isSpeakingAll = false;
+            state.speakingSentIdx = -1;
+            updateTtsUi();
+            highlightSpeakingSentence(-1);
+            showToast('請確認手機已啟用系統文字轉語音（TTS）引擎');
+          });
+        });
+        return;
+      }
+
       if (!('speechSynthesis' in window)) {
         showToast('此瀏覽器暫不支援語音朗讀功能');
         return;
@@ -988,8 +1031,11 @@
         utter.rate = state.ttsRate;
         const voice = getEnglishVoice();
         if (voice) utter.voice = voice;
-        utter.onend = () => { if (onEnd) onEnd(); };
+        utter.onend = () => {
+          if (currentSession === speechSessionId && onEnd) onEnd();
+        };
         utter.onerror = () => {
+          if (currentSession !== speechSessionId) return;
           state.isSpeakingAll = false;
           state.speakingSentIdx = -1;
           updateTtsUi();
