@@ -1,0 +1,8 @@
+{
+  "appId": "com.storybridge.app",
+  "appName": "StoryBridge",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

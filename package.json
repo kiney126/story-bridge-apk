@@ -1,0 +1,17 @@
+{
+  "name": "storybridge-app",
+  "version": "1.0.0",
+  "description": "StoryBridge 中英雙語故事學英文 App",
+  "private": true,
+  "scripts": {
+    "android:init": "npx cap add android",
+    "android:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2"
+  }
+}
